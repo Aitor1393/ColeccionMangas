@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "actualizado": "2026-11-28",
+  "actualizado": "2026-12-19",
   "ajustes": {
     "descuento": 5,
     "mostrarGasto": false,
@@ -770,6 +770,14 @@
           "fechaCompra": "2026-08-18",
           "precio": null,
           "notas": ""
+        },
+        {
+          "numero": 5,
+          "tengo": true,
+          "leido": false,
+          "fechaCompra": "2026-12-19",
+          "precio": null,
+          "notas": ""
         }
       ],
       "proximas": []
@@ -1049,6 +1057,14 @@
           "tengo": true,
           "leido": true,
           "fechaCompra": "2026-10-23",
+          "precio": null,
+          "notas": ""
+        },
+        {
+          "numero": 12,
+          "tengo": true,
+          "leido": false,
+          "fechaCompra": "2026-12-19",
           "precio": null,
           "notas": ""
         }
@@ -8587,6 +8603,14 @@
           "tengo": true,
           "leido": true,
           "fechaCompra": "",
+          "precio": null,
+          "notas": ""
+        },
+        {
+          "numero": 3,
+          "tengo": true,
+          "leido": false,
+          "fechaCompra": "2026-12-19",
           "precio": null,
           "notas": ""
         }

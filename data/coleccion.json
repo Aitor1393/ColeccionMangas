@@ -11155,6 +11155,40 @@
         }
       ],
       "proximas": []
+    },
+    {
+      "id": "5977edfe-8574-4e58-8be0-2c3b4d123936",
+      "titulo": "Atelier of Witch Hat (El Atelier de Sombreros de Mago) Special Stories",
+      "tituloAlt": "",
+      "edicion": "",
+      "autor": "",
+      "editorial": "",
+      "demografia": "otro",
+      "estado": "",
+      "abandonada": false,
+      "deseada": false,
+      "tomosTotales": 0,
+      "portada": "",
+      "sinopsis": "",
+      "etiquetas": [],
+      "mangadexId": "",
+      "listadomangaId": "6782",
+      "capitulos": null,
+      "valoracion": null,
+      "relectura": null,
+      "notas": "",
+      "anadida": "2026-12-19",
+      "tomos": [
+        {
+          "numero": 1,
+          "tengo": true,
+          "leido": false,
+          "fechaCompra": "",
+          "precio": null,
+          "notas": ""
+        }
+      ],
+      "proximas": []
     }
   ]
 }

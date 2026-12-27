@@ -19,6 +19,22 @@
     }).join('');
   }
 
+  /**
+   * Normaliza lo que se escriba a mano en el campo de ListadoManga.
+   *
+   * Vale el id numérico de siempre y vale el slug de la web nueva
+   * («bleach-maximum-3sp86»), así que se acepta la URL entera y se queda con lo
+   * último. Antes esto hacía replace(/\D/g, '') y de un slug no dejaba más que
+   * los dígitos sueltos de dentro.
+   */
+  function idListadoManga(valor) {
+    var texto = (valor || '').trim();
+    var numero = texto.match(/[?&]id=(\d+)/) || texto.match(/^(\d+)$/);
+    if (numero) return numero[1];
+    var slug = texto.match(/\/coleccion\/([^/?#]+)/) || texto.match(/^([a-z0-9-]+)$/i);
+    return slug ? slug[1].toLowerCase() : '';
+  }
+
   /** Texto de ayuda bajo el selector: qué edición hay enlazada ahora mismo. */
   function textoEdicion(serie) {
     var ficha = serie && serie.listadomangaId ? D.calendario.colecciones[serie.listadomangaId] : null;
@@ -71,8 +87,9 @@
             '<label for="lmBuscar">Edición española (ListadoManga)</label>' +
             '<div style="display:flex;gap:8px">' +
               '<input type="text" id="lmBuscar" placeholder="Ej. Bleach — y eliges Panini, Maximum, Glénat…">' +
-              '<input type="text" id="cListadoManga" inputmode="numeric" style="width:110px;flex:none" ' +
-                'value="' + U.esc(s.listadomangaId || '') + '" placeholder="ID" title="ID de la colección">' +
+              '<input type="text" id="cListadoManga" style="width:150px;flex:none" ' +
+                'value="' + U.esc(s.listadomangaId || '') + '" placeholder="ID o slug" ' +
+                'title="Lo último de la URL de su ficha en ListadoManga">' +
             '</div>' +
             '<div class="ayuda" id="lmElegida">' + textoEdicion(s) + '</div>' +
             '<div class="resultados" id="lmResultados"></div>' +
@@ -120,7 +137,7 @@
         deseada: U.$('#cDeseada').checked,
         tomosTotales: Number(U.$('#cTotales').value) || 0,
         portada: U.$('#cPortada').value.trim(),
-        listadomangaId: U.$('#cListadoManga').value.trim().replace(/\D/g, ''),
+        listadomangaId: idListadoManga(U.$('#cListadoManga').value),
         sinopsis: U.$('#cSinopsis').value.trim(),
         notas: U.$('#cNotas').value.trim()
       };
@@ -183,7 +200,8 @@
         .then(function () { pintar(D.buscarEdiciones(texto, 30), texto); })
         .catch(function (e) {
           resultados.innerHTML = '<div class="ayuda">' + U.esc(e.message) +
-            '. Puedes escribir el ID a mano: está en la URL de la ficha, en <code>coleccion.php?id=…</code>.</div>';
+            '. Puedes escribir el ID a mano: es lo último de la URL de la ficha, ' +
+            'en <code>listadomanga.es/coleccion/…</code>.</div>';
         });
     }, 220);
 

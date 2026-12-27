@@ -22,6 +22,7 @@ import os
 import re
 import sys
 import time
+import unicodedata
 import urllib.error
 import urllib.request
 
@@ -29,14 +30,18 @@ BASE = 'https://www.listadomanga.es'
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SALIDA = os.path.join(RAIZ, 'data', 'listadomanga-indice.json')
 
+# SOLO ASCII: urllib manda las cabeceras en latin-1 y una tilde se convierte en
+# un byte que no es UTF-8 válido. El servidor de ListadoManga contesta 400 a
+# todas las peticiones y parece que la web se ha caído. Ver actualizar_calendario.py.
 AGENTE = ('ColeccionMangas/1.0 (+https://github.com/Aitor1393/ColeccionMangas; '
-          'uso personal, una ejecución semanal)')
+          'uso personal, una ejecucion semanal)')
 PAUSA = 1.5
 TIEMPO_MAX = 45
 
-# lista.php sin parámetros trae el grueso (manga en castellano); el resto de
-# secciones —català, manhwa, manhua, novelas, guías…— van por ?genero=N.
-GENEROS = [None] + list(range(2, 16))
+# El catálogo va por secciones: /listado/manga, /listado/manhwa, /listado/novelas…
+# La lista se saca de /listado en vez de llevarla escrita aquí, para que una
+# sección nueva entre sola.
+INDICE = '/listado'
 
 
 def log(mensaje):
@@ -53,7 +58,27 @@ def descargar(url):
 
 
 def limpiar(nombre):
-    return re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', '', nombre))).strip()
+    # NFC porque la web escribe algunos acentos sueltos, combinados con la letra
+    # anterior: sin normalizar, la «ñ» de un título son dos caracteres y el
+    # buscador de la web no la encuentra.
+    texto = unicodedata.normalize('NFC', html.unescape(re.sub(r'<[^>]+>', '', nombre)))
+    return re.sub(r'\s+', ' ', texto).strip()
+
+
+# Cada colección aparece como <p><a href="/coleccion/SLUG">Nombre</a></p>, debajo
+# de su portada. Se lee el párrafo y no el enlace de la portada, que va vacío
+# (aria-hidden) y repetiría cada entrada.
+ENTRADA = re.compile(r'(?is)<p><a href="/coleccion/([^"]+)">(.*?)</a></p>')
+SECCION = re.compile(r'href="/listado/([a-z0-9-]+)"')
+
+
+def secciones():
+    """Las secciones del catálogo, leídas del propio índice."""
+    pagina = descargar(BASE + INDICE)
+    encontradas = sorted(set(SECCION.findall(pagina)))
+    if not encontradas:
+        raise RuntimeError('en %s%s no hay ninguna sección' % (BASE, INDICE))
+    return encontradas
 
 
 def main():
@@ -64,26 +89,31 @@ def main():
     colecciones = {}
     fallos = 0
 
-    for genero in GENEROS:
-        url = BASE + '/lista.php' + ('' if genero is None else '?genero=%d' % genero)
+    try:
+        lista = secciones()
+    except (urllib.error.URLError, OSError, RuntimeError) as e:
+        log('No se pudo leer el índice de secciones: %s' % e)
+        return 1
+    log('%d secciones: %s' % (len(lista), ', '.join(lista)))
+    time.sleep(PAUSA)
+
+    for seccion in lista:
+        url = '%s/listado/%s' % (BASE, seccion)
         try:
             pagina = descargar(url)
         except (urllib.error.URLError, OSError) as e:
-            log('  genero=%-4s ERROR: %s' % (genero, e))
+            log('  %-18s ERROR: %s' % (seccion, e))
             fallos += 1
             time.sleep(PAUSA)
             continue
 
-        # La barra inicial es opcional: en agosto de 2026 ListadoManga pasó de
-        # «coleccion.php?id=11» a «/coleccion.php?id=11» y con ella obligatoria
-        # dejaron de encontrarse las 3.455 entradas de golpe.
-        encontrados = re.findall(r'<a href="/?coleccion\.php\?id=(\d+)">(.*?)</a>', pagina, re.S)
+        encontrados = ENTRADA.findall(pagina)
         nuevos = 0
-        for idlm, nombre in encontrados:
-            if idlm not in colecciones:
-                colecciones[idlm] = limpiar(nombre)
+        for slug, nombre in encontrados:
+            if slug not in colecciones:
+                colecciones[slug] = limpiar(nombre)
                 nuevos += 1
-        log('  genero=%-4s %5d entradas, %5d nuevas' % (genero, len(encontrados), nuevos))
+        log('  %-18s %5d entradas, %5d nuevas' % (seccion, len(encontrados), nuevos))
         time.sleep(PAUSA)
 
     if not colecciones:
@@ -92,10 +122,10 @@ def main():
 
     salida = {
         'actualizado': time.strftime('%Y-%m-%d'),
-        'fuente': BASE + '/lista.php',
-        # Formato compacto [id, nombre]: 6.600 entradas ocupan bastante menos
+        'fuente': BASE + INDICE,
+        # Formato compacto [id, nombre]: 7.000 entradas ocupan bastante menos
         # que un objeto con claves repetidas.
-        'colecciones': [[k, v] for k, v in sorted(colecciones.items(), key=lambda x: int(x[0]))],
+        'colecciones': [[k, v] for k, v in sorted(colecciones.items())],
     }
 
     if args.dry_run:

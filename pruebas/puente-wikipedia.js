@@ -18,7 +18,16 @@ module.exports = async function puente(p) {
     try {
       const r = await fetch(url, { headers: { 'User-Agent': 'ColeccionMangas/1.0 (pruebas; aitor1393@gmail.com)' } });
       const body = await r.text();
-      if (r.status === 200) fs.writeFileSync(f, body);
+      // No se cachea una búsqueda sin resultados: Wikipedia devuelve 200 con la
+      // lista vacía cuando le estás preguntando demasiado, y esa respuesta se
+      // queda en disco y hace fallar la prueba en todas las ejecuciones
+      // siguientes, como si la serie no estuviera en Wikipedia.
+      let vacia = false;
+      try {
+        const j = JSON.parse(body);
+        vacia = !!(j.query && Array.isArray(j.query.search) && !j.query.search.length);
+      } catch (e) { vacia = true; }
+      if (r.status === 200 && !vacia) fs.writeFileSync(f, body);
       route.fulfill({ status: r.status, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' }, body });
     } catch (e) { route.abort(); }
   });

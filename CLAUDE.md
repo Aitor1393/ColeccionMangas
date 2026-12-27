@@ -158,9 +158,24 @@ peticiones y van una vez por semana.
 
 | Script | Saca | De dónde |
 |---|---|---|
-| `actualizar_indice.py` | catálogo de ediciones para el buscador | `lista.php` de ListadoManga |
-| `actualizar_calendario.py` | fechas, precios, sinopsis, portada de cada tomo | ficha `coleccion.php?id=N` |
+| `actualizar_indice.py` | catálogo de ediciones para el buscador | las 22 secciones de `/listado` |
+| `actualizar_calendario.py` | fechas, precios, sinopsis, portada de cada tomo | la ficha de cada colección |
 | `actualizar_portadas.py` | una portada grande por serie | web de cada editorial |
+
+**El User-Agent es solo ASCII, y no es manía.** `urllib` manda las cabeceras en
+latin-1, así que una tilde viaja como un byte que no es UTF-8 válido y el
+servidor de ListadoManga contesta **400 a todas las peticiones**. La palabra era
+«ejecución» y el síntoma fue el de una web caída. Si tocas el `AGENTE`, sin
+tildes.
+
+**`listadomangaId` es una clave opaca.** En diciembre de 2026 ListadoManga se
+rehizo entera y pasó de `coleccion.php?id=3000` a
+`/coleccion/bleach-maximum-3sp86`. Los ids numéricos **siguen redirigiendo**, así
+que las series ya enlazadas no se tocaron; las nuevas se guardan con el nombre de
+la URL, porque en la web nueva el número no aparece por ningún sitio. Dígitos =
+id de antes, cualquier otra cosa = slug, y las dos resuelven: `url_ficha()` en
+Python y `FI.urlFicha()` en el navegador. No pongas un `replace(/\D/g, '')` por
+en medio, que ya se hizo y de un slug no dejaba más que los dígitos de dentro.
 
 Fuentes de portadas, y lo que cuesta cada una:
 
@@ -173,6 +188,12 @@ Fuentes de portadas, y lo que cuesta cada una:
 Si una fuente devuelve **cero** series, el script sale con error: es señal de que
 han rediseñado su web. Más vale que la Action salga en rojo a publicar datos
 viejos en silencio.
+
+**Y el aviso se mira solo sobre lo bajado en esa ejecución.** El calendario
+reutiliza las fichas de menos de una semana, así que si cuentas las fechas de
+todas, las guardadas tapan un parser roto detrás de una media que parece normal:
+el 19 y el 21 de diciembre de 2026 el paso del calendario salió en verde sin
+haber conseguido descargar ni una sola ficha. De ahí la lista `frescas`.
 
 ---
 
@@ -245,6 +266,22 @@ fijo, no `min-width`.
 **`avisoFuera()` es de Compras y Pendientes.** Dice que las abandonadas quedan
 fuera de la cuenta; en el Ranking sí entran, así que ahí sería mentira.
 
+**La ficha repite números.** Las ediciones especiales salen como un número más
+—Frieren 15 aparece dos veces, la segunda a 19,95 € con novela—, y la normal va
+siempre antes. Quedarse con la primera aparición no es un detalle: la cara se
+colaría en Próximas compras con un precio que no es el tuyo.
+
+**ListadoManga escribe acentos sueltos.** La sinopsis trae `quincean&#x303;ero`,
+o sea la n y la tilde por separado. Sin normalizar a NFC, la «ñ» son dos
+caracteres y no la encuentra ni un buscador. En Python `texto_plano()`, en el
+navegador `.normalize('NFC')`. Y en el navegador, además, hay que cambiar los
+`<br>` por saltos antes de leer `textContent`, que se los come y pega los
+párrafos.
+
+**El `<title>` lleva « · Listado Manga» detrás.** Partir por el punto volado y
+quedarse con el último trozo dejaba «D·N·Angel» en «Angel». El nombre está en el
+`<h1>`.
+
 **Parsear HTML: trocea primero.** Un solo regex con `.*?` sobre la página entera
 se salta las tarjetas que no encajan y empareja la imagen de una con el título de
 otra. Con el índice de Norma llegó a fallar 167 de 285 emparejamientos —o sea,
@@ -268,12 +305,12 @@ seguidos y sin huecos) sin serlo.
 
 ## Probar los cambios
 
-Hay **21 pruebas en `pruebas/`** que abren la web en un Chromium de verdad. No
+Hay **22 pruebas en `pruebas/`** que abren la web en un Chromium de verdad. No
 las rehagas: están versionadas.
 
 ```bash
 python3 -m http.server 8777          # desde la raíz, en otra terminal
-node pruebas/ejecutar.js             # las 21, unos 3 minutos
+node pruebas/ejecutar.js             # las 22, unos 3 minutos
 node pruebas/ejecutar.js ranking     # solo las que contengan «ranking»
 ```
 

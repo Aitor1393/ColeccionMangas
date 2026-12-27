@@ -11,7 +11,7 @@
  *   3. Copia la URL que te dan (https://algo.tu-cuenta.workers.dev) en
  *      Ajustes → «Proxy para leer fichas» de tu colección
  *
- * Solo deja pasar coleccion.php?id=<número> de listadomanga.es: no es un proxy
+ * Solo deja pasar las fichas de listadomanga.es: no es un proxy
  * abierto que cualquiera pueda usar para otras cosas.
  */
 
@@ -48,15 +48,22 @@ export default {
       return new Response('Solo GET', { status: 405, headers: cors(origen) });
     }
 
-    const id = new URL(request.url).searchParams.get('id');
-    if (!/^\d{1,7}$/.test(id || '')) {
-      return new Response('Falta el parámetro id (numérico)', {
+    // El id puede venir en las dos formas que entiende ListadoManga: el número
+    // de siempre, que sigue redirigiendo, o el slug de la web nueva
+    // («bleach-maximum-3sp86»). Ni uno ni otro dejan salir de /coleccion/.
+    const id = new URL(request.url).searchParams.get('id') || '';
+    const esNumero = /^\d{1,7}$/.test(id);
+    const esSlug = /^[a-z0-9]+(?:-[a-z0-9]+){0,20}$/.test(id);
+    if (!esNumero && !esSlug) {
+      return new Response('Falta el parámetro id (número o slug de la ficha)', {
         status: 400,
         headers: cors(origen),
       });
     }
 
-    const destino = `https://www.listadomanga.es/coleccion.php?id=${id}`;
+    const destino = esNumero
+      ? `https://www.listadomanga.es/coleccion.php?id=${id}`
+      : `https://www.listadomanga.es/coleccion/${id}`;
 
     let respuesta;
     try {

@@ -204,8 +204,10 @@ Para la portada de la serie se usa la del primer tomo. Si prefieres otra, pega u
 > No se usa MangaDex: su API solo envía cabeceras CORS a su propio dominio, así que un
 > sitio estático como este nunca puede consultarla desde el navegador.
 
-Si prefieres, también puedes pegar el ID a mano: es el número de la URL de la ficha, en
-`coleccion.php?id=2688`. Y para las series **sin enlazar**, el script busca candidatos por
+Si prefieres, también puedes pegar el ID a mano: es lo último de la URL de la ficha, en
+`listadomanga.es/coleccion/dandadan-m4nn4`. Vale pegar la URL entera, y vale también el
+número de las URLs de antes (`coleccion.php?id=2688`), que siguen funcionando.
+Y para las series **sin enlazar**, el script busca candidatos por
 título y los deja como sugerencias, que aparecen en el detalle como botones de un clic.
 
 #### Traer los datos al momento (opcional)
@@ -220,8 +222,12 @@ uno listo en `workers/listadomanga-proxy.js`, para desplegar gratis en Cloudflar
 2. Pega el fichero, ajusta `ORIGENES` si tu web está en otra URL, y *Deploy*
 3. Copia la URL en Ajustes → *Traer los datos al momento*
 
-Solo deja pasar `coleccion.php?id=<número>` de listadomanga.es —no es un proxy abierto— y
-cachea una hora en el borde, así que a ListadoManga le llegan menos peticiones que antes.
+Solo deja pasar las fichas de listadomanga.es —no es un proxy abierto— y cachea una hora
+en el borde, así que a ListadoManga le llegan menos peticiones que antes.
+
+> Si lo desplegaste antes de diciembre de 2026, vuelve a pegarlo y a desplegarlo: el
+> anterior solo aceptaba el ID numérico y las series que enlaces de ahora en adelante
+> llevan el nombre de la URL nueva. Las que ya tienes siguen yendo igual.
 
 Las fichas que traigas así se guardan en tu navegador y se superponen a las publicadas,
 de modo que sus fechas y precios se ven ya. Al publicar, el Action las sube al repositorio
@@ -319,7 +325,8 @@ workers/listadomanga-proxy.js      Proxy CORS opcional para Cloudflare Workers
       "sinopsis": "…",
       "etiquetas": ["acción"],
       "notas": "Edición Deluxe",
-      "listadomangaId": "2688",       // enlaza con listadomanga.es para las fechas
+      "listadomangaId": "2688",       // enlaza con listadomanga.es para las fechas:
+                                      // el número de antes o el nombre de la URL nueva
       "tomos": [
         { "numero": 1, "tengo": true, "leido": true, "precio": 9.95, "fechaCompra": "2026-01-10" }
       ],

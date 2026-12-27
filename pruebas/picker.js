@@ -8,6 +8,10 @@ const BASE = 'http://localhost:8777/';
   const errores = [];
   p.on('pageerror', e => errores.push('EXCEPCIÓN: ' + e.message));
   await p.route('https://encrypted-tbn0.gstatic.com/**', r => r.abort());
+  // El proxy de las fichas es un Worker de verdad: aquí no se le pregunta, que
+  // esta prueba va del selector y no de la red. Sin esto, cada ejecución saca
+  // una petición a internet y su respuesta ensucia la consola.
+  await p.route('**://*.workers.dev/**', r => r.abort());
   const paso = async (n, fn) => { try { await fn(); console.log('✓ ' + n); } catch (e) { console.log('✗ ' + n + ' → ' + e.message); errores.push(n); } };
 
   await p.goto(BASE, { waitUntil: 'networkidle' });

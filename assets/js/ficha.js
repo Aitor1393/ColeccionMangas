@@ -37,6 +37,19 @@
   };
   FI.hayProxy = function () { return !!FI.proxy(); };
 
+  /**
+   * URL pública de una ficha. En diciembre de 2026 ListadoManga se rehizo y
+   * pasó de «coleccion.php?id=3000» a «/coleccion/bleach-maximum-3sp86». Los
+   * ids numéricos siguen redirigiendo, así que «listadomangaId» es una clave
+   * opaca: dígitos = id de antes, cualquier otra cosa = slug.
+   */
+  FI.urlFicha = function (idlm) {
+    var id = String(idlm);
+    return /^\d+$/.test(id)
+      ? 'https://www.listadomanga.es/coleccion.php?id=' + id
+      : 'https://www.listadomanga.es/coleccion/' + encodeURIComponent(id);
+  };
+
   /** Sustituye {id} en la plantilla, o lo añade como parámetro. */
   function urlDe(idlm) {
     var plantilla = FI.proxy();
@@ -87,68 +100,51 @@
     return '';
   }
 
-  var MESES = {
-    enero: 1, febrero: 2, marzo: 3, abril: 4, mayo: 5, junio: 6,
-    julio: 7, agosto: 8, septiembre: 9, octubre: 10, noviembre: 11, diciembre: 12
-  };
-
-  /** Campos de cabecera, que van como <b>Etiqueta:</b> valor<br>. */
+  /** Campos de cabecera, que van en una lista <dt>Etiqueta</dt><dd>Valor</dd>. */
   function metadatos(doc) {
     var campos = {};
-    U.$$('b', doc).forEach(function (b) {
-      var etiqueta = U.normalizar(b.textContent).replace(':', '').trim();
-      if (!etiqueta) return;
-      var valor = '';
-      var nodo = b.nextSibling;
-      while (nodo && !(nodo.nodeType === 1 && nodo.tagName === 'BR')) {
-        valor += nodo.textContent || '';
-        nodo = nodo.nextSibling;
+    U.$$('dt', doc).forEach(function (dt) {
+      var etiqueta = U.normalizar(dt.textContent).replace(':', '').trim();
+      var dd = dt.nextElementSibling;
+      if (!etiqueta || !dd || dd.tagName !== 'DD') return;
+      if (!campos[etiqueta]) {
+        campos[etiqueta] = dd.textContent.normalize('NFC').replace(/\s+/g, ' ').trim();
       }
-      if (!campos[etiqueta]) campos[etiqueta] = valor.replace(/\s+/g, ' ').trim();
     });
     return campos;
   }
 
   /**
    * Números con su fecha y precio, del mismo modo que el script de Python.
-   * En las obras de tomo único el bloque no lleva «nº1», solo el título, así
-   * que se recoge aparte y se usa como número 1 si no ha salido ningún otro.
+   *
+   * Cada número es una tarjeta li.tarjeta-numero con su insignia, su precio y
+   * su fecha en a.fecha-periodo (mes y año en data-) más a.fecha-dia (el día,
+   * que falta cuando solo está anunciado el mes).
+   *
+   * Las ediciones especiales repiten el número de la normal, y van después, así
+   * que nos quedamos con la primera aparición. Los packs y las obras de tomo
+   * único no llevan insignia: se recogen aparte y solo valen como número 1 si
+   * no ha salido ningún otro.
    */
   function numeros(doc, total) {
     var porNumero = {};
     var sinNumero = [];
 
-    U.$$('td.cen', doc).forEach(function (celda) {
-      // Los <br> hay que convertirlos en espacio antes de leer el texto: sin
-      // esto, «nº1<br>384 páginas» se lee como «nº1384» y el número sale mal.
-      var copia = celda.cloneNode(true);
-      U.$$('br', copia).forEach(function (br) {
-        br.parentNode.replaceChild(copia.ownerDocument.createTextNode(' '), br);
-      });
-      var texto = copia.textContent || '';
+    U.$$('li.tarjeta-numero', doc).forEach(function (tarjeta) {
+      var insignia = tarjeta.querySelector('.insignia-numero');
+      var m = insignia && (insignia.textContent || '').match(/(\d+)/);
 
-      var imagen = celda.querySelector('img.portada');
-      var m = texto.match(/nº\s*(\d+)/);
-      if (!m && !imagen) return;
-      var numero = m ? Number(m[1]) : 1;
-
-      var precio = texto.match(/(\d+),(\d{2})\s*€/);
-      var enlace = celda.querySelector('a[href*="novedades.php?mes="]');
+      var precio = (tarjeta.textContent || '').match(/(\d+),(\d{2})\s*€/);
+      var periodo = tarjeta.querySelector('a.fecha-periodo');
+      var dia = tarjeta.querySelector('a.fecha-dia');
 
       var fecha = null, aproximada = false;
-      if (enlace) {
-        var partes = enlace.getAttribute('href').match(/mes=(\d+)&(?:amp;)?ano=(\d+)/);
-        var nombreMes = U.normalizar(enlace.textContent).trim().split(' ')[0];
-        var mes = partes ? Number(partes[1]) : MESES[nombreMes];
-        var anio = partes ? Number(partes[2]) : 0;
-
-        // El día va suelto justo antes del enlace: «4 <a>Junio 2026</a>»
-        var previo = (enlace.previousSibling && enlace.previousSibling.textContent) || '';
-        var dia = previo.match(/(\d{1,2})\s*$/);
-
+      if (periodo) {
+        var mes = Number(periodo.getAttribute('data-mes'));
+        var anio = Number(periodo.getAttribute('data-anio'));
         if (mes && anio) {
           if (dia) {
-            fecha = anio + '-' + U.pad(mes) + '-' + U.pad(Number(dia[1]));
+            fecha = anio + '-' + U.pad(mes) + '-' + U.pad(Number(dia.textContent));
           } else {
             fecha = anio + '-' + U.pad(mes) + '-01';
             aproximada = true;
@@ -157,21 +153,19 @@
       }
 
       var registro = {
-        numero: numero,
+        numero: m ? Number(m[1]) : 1,
         fecha: fecha,
         precio: precio ? Number(precio[1] + '.' + precio[2]) : null,
         aproximada: aproximada,
         // En directo se apunta a la imagen de ListadoManga; cuando el Action
         // la publique, pasará a ser la copia de data/portadas/.
-        portada: urlDeImagen(imagen)
+        portada: urlDeImagen(tarjeta)
       };
 
       if (!m) { sinNumero.push(registro); return; }
 
-      // La ficha repite números en «portadas alternativas»: nos quedamos con
-      // la primera aparición que traiga fecha.
-      var previoReg = porNumero[numero];
-      if (!previoReg || (!previoReg.fecha && fecha)) porNumero[numero] = registro;
+      var previoReg = porNumero[registro.numero];
+      if (!previoReg || (!previoReg.fecha && fecha)) porNumero[registro.numero] = registro;
     });
 
     if (!Object.keys(porNumero).length && sinNumero.length && (total || 0) <= 1) {
@@ -184,27 +178,35 @@
   }
 
   function sinopsis(doc) {
-    var titulo = U.$$('h2', doc).filter(function (h) {
-      return /sinopsis de/i.test(h.textContent);
-    })[0];
-    if (!titulo) return '';
-    var celda = titulo.closest('td');
-    if (!celda) return '';
-    var copia = celda.cloneNode(true);
-    U.$$('h2, hr', copia).forEach(function (n) { n.remove(); });
-    return copia.textContent.replace(/\n{3,}/g, '\n\n').trim();
+    var bloque = doc.querySelector('section.sinopsis');
+    if (!bloque) return '';
+    var copia = bloque.cloneNode(true);
+    U.$$('h2', copia).forEach(function (n) { n.remove(); });
+    // Los <br> hay que convertirlos en salto antes de leer el texto: textContent
+    // se los come y los dos párrafos de la sinopsis quedan pegados.
+    U.$$('br', copia).forEach(function (br) {
+      br.parentNode.replaceChild(copia.ownerDocument.createTextNode('\n'), br);
+    });
+    // NFC porque ListadoManga escribe algunos acentos sueltos detrás de la
+    // letra: sin esto la «ñ» son dos caracteres y no la encuentra ni un buscador.
+    return copia.textContent.normalize('NFC').replace(/\n{3,}/g, '\n\n').trim();
   }
 
-  /** URL real de una imagen: si está censurada, va en data-portada. */
-  function urlDeImagen(img) {
-    if (!img) return '';
-    var real = img.getAttribute('data-portada');
-    if (real) return 'https://static.listadomanga.com/' + real;
-    return img.getAttribute('src') || '';
+  /**
+   * URL de la portada dentro de una tarjeta. Si está censurada no hay <img>:
+   * ListadoManga pinta un marcador y deja el fichero real en data-imagen.
+   */
+  function urlDeImagen(tarjeta) {
+    if (!tarjeta) return '';
+    var img = tarjeta.querySelector('img.portada');
+    if (img) return img.getAttribute('src') || '';
+    var censurada = tarjeta.querySelector('[data-imagen]');
+    if (censurada) return 'https://cdn.listadomanga.es/' + censurada.getAttribute('data-imagen');
+    return '';
   }
 
   function portada(doc) {
-    return urlDeImagen(doc.querySelector('img.portada'));
+    return urlDeImagen(doc.querySelector('li.tarjeta-numero'));
   }
 
   /** Convierte el HTML de una ficha en la misma estructura que calendario.json. */
@@ -220,15 +222,20 @@
       if (!estado && U.normalizar(numerosEs).indexOf(palabra) !== -1) estado = ESTADOS[palabra];
     });
 
-    var coleccion = campos['coleccion'] || '';
-    var titulo = (doc.querySelector('title') || {}).textContent || '';
+    // «Sello editorial» es lo que la web llamaba «Colección»: la línea dentro
+    // de la editorial. Y ahora hay un campo «Demografía» propio, así que la
+    // deducción a partir del sello se queda solo de respaldo.
+    var coleccion = campos['sello editorial'] || campos['coleccion'] || '';
+    var cabecera = doc.querySelector('h1');
+    var titulo = cabecera ? cabecera.textContent
+                          : ((doc.querySelector('title') || {}).textContent || '').split('·')[0];
 
     return {
-      titulo: titulo.split('·').pop().trim(),
-      url: 'https://www.listadomanga.es/coleccion.php?id=' + idlm,
+      titulo: (titulo || '').normalize('NFC').replace(/\s+/g, ' ').trim(),
+      url: FI.urlFicha(idlm),
       editorial: campos['editorial espanola'] || '',
       coleccion: coleccion,
-      demografia: demografiaDe(coleccion),
+      demografia: demografiaDe(campos['demografia'] || '') || demografiaDe(coleccion),
       formato: campos['formato'] || '',
       autor: campos['guion'] || campos['dibujo'] || '',
       totalNumeros: total ? Number(total[1]) : 0,
@@ -260,7 +267,12 @@
       })
       .then(function (r) {
         if (r.status === 400) {
-          throw new Error('el proxy dice que falta el id. ¿Has puesto {id} en la URL?');
+          // El Worker anterior a diciembre de 2026 solo aceptaba el id numérico,
+          // y las colecciones nuevas van con el nombre de la URL.
+          throw new Error(/^\d+$/.test(String(idlm))
+            ? 'el proxy dice que falta el id. ¿Has puesto {id} en la URL?'
+            : 'el proxy no admite «' + idlm + '». Si lo desplegaste antes de diciembre ' +
+              'de 2026, vuelve a pegar workers/listadomanga-proxy.js y despliégalo otra vez.');
         }
         if (!r.ok) throw new Error('el proxy respondió ' + r.status + ' ' + r.statusText);
         return r.text();

@@ -98,7 +98,7 @@ const BASE = process.env.BASE || 'http://localhost:8777/';
     if (r.tiene) throw new Error('ha cogido una portada pese a ser otra edición');
   });
 
-  await paso('las 8 series de Panini tienen portada propia descargada', async () => {
+  await paso('todas las series de Panini tienen portada propia descargada', async () => {
     const r = await p.evaluate(() => {
       const pan = D.coleccion.series.filter(s => {
         const f = D.calendario.colecciones[s.listadomangaId] || {};
@@ -113,7 +113,10 @@ const BASE = process.env.BASE || 'http://localhost:8777/';
     });
     r.forEach(x => console.log('      ' + (x.propia ? '✓' : '✗') + ' ' + x.t.padEnd(32) +
       (x.manual ? '(tiene portada manual, que manda)' : '')));
-    if (r.length !== 8) throw new Error('esperaba 8 series de Panini, hay ' + r.length);
+    // Sin número fijo: la colección crece y «esperaba 8» caduca en cuanto entra
+    // la novena. Lo que importa es que Panini siga siendo una fuente viva y que
+    // ninguna de sus series se quede sin portada.
+    if (r.length < 2) throw new Error('solo ' + r.length + ' series de Panini: ¿sigue viva la fuente?');
     const sin = r.filter(x => !x.propia);
     if (sin.length) throw new Error('sin portada propia: ' + sin.map(x => x.t).join(', '));
     // La manual gana a propósito: es la que ha elegido el usuario.

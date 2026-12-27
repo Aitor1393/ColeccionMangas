@@ -322,6 +322,18 @@ const SHOT = CAPTURAS + '49-ranking';
 
   /* ---------- Contradecirse ---------- */
   console.log('Contradicción:');
+  // Cuántas parejas quedan por comparar dentro de un grupo concreto.
+  await p.evaluate(() => {
+    window.pendientesEntre = function (ids) {
+      var n = 0;
+      for (var i = 0; i < ids.length; i++) {
+        for (var j = i + 1; j < ids.length; j++) {
+          if (!D.yaSeEnfrentaron(D.serie(ids[i]), D.serie(ids[j]))) n++;
+        }
+      }
+      return n;
+    };
+  });
   const ciclo = await p.evaluate(() => {
     // Se dejan tres a la misma nota y se responde en círculo: A>B, B>C, C>A.
     const ids = D.valorables().slice(0, 3).map(s => s.id);
@@ -341,7 +353,10 @@ const SHOT = CAPTURAS + '49-ranking';
       hay: c.length,
       titulos: c.length ? c[0].ciclo.map(s => s.titulo) : [],
       nota: c.length ? c[0].nota : null,
-      quedanDuelos: D.duelosPendientes()
+      // Las que falten ENTRE ESTAS TRES, no en toda la colección: cualquier
+      // otro empate que haya puntuado el usuario sumaría y el número fijo
+      // caducaría a la siguiente nota que ponga.
+      quedanDuelos: pendientesEntre(ids)
     };
   });
   console.log('  ' + ciclo.titulos.map(t => t.slice(0, 18)).join(' > ') + ' > ' + (ciclo.titulos[0] || '').slice(0, 18));
@@ -365,7 +380,7 @@ const SHOT = CAPTURAS + '49-ranking';
     const n = D.olvidarDuelos(ids);
     return {
       borradas: n,
-      pendientes: D.duelosPendientes(),
+      pendientes: pendientesEntre(ids),
       contradicciones: D.contradicciones().length,
       desempates: ids.map(id => D.serie(id).valoracion.desempate),
       duelos: ids.map(id => D.serie(id).valoracion.duelos)

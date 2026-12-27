@@ -59,8 +59,11 @@ CALENDARIO = os.path.join(RAIZ, 'data', 'calendario.json')
 SALIDA = os.path.join(RAIZ, 'data', 'portadas-editorial.json')
 DIR_IMG = os.path.join(RAIZ, 'data', 'portadas-serie')
 
+# SOLO ASCII: urllib manda las cabeceras en latin-1 y una tilde se convierte en
+# un byte que no es UTF-8 válido. A ListadoManga eso le hizo contestar 400 a
+# todas las peticiones. Aquí no ha dado guerra, pero la trampa es la misma.
 AGENTE = ('ColeccionMangas/1.0 (+https://github.com/Aitor1393/ColeccionMangas; '
-          'uso personal, una ejecución semanal)')
+          'uso personal, una ejecucion semanal)')
 PAUSA_PAGINA = 1.5     # entre peticiones a una web
 PAUSA_IMAGEN = 0.4     # entre descargas de imagen (van a CDN)
 TIEMPO_MAX = 120       # los sitemaps de Planeta pesan 20 MB y el de Panini 7

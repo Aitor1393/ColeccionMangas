@@ -1063,7 +1063,7 @@
         {
           "numero": 12,
           "tengo": true,
-          "leido": false,
+          "leido": true,
           "fechaCompra": "2026-12-19",
           "precio": null,
           "notas": ""
@@ -8633,7 +8633,7 @@
         {
           "numero": 3,
           "tengo": true,
-          "leido": false,
+          "leido": true,
           "fechaCompra": "2026-12-19",
           "precio": null,
           "notas": ""
@@ -10774,7 +10774,7 @@
         {
           "numero": 3,
           "tengo": true,
-          "leido": false,
+          "leido": true,
           "fechaCompra": "2026-12-27",
           "precio": null,
           "notas": ""

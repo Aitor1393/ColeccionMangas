@@ -1,6 +1,7 @@
 /* Deja que el navegador del sandbox llegue a Wikipedia: Node hace de puente.
    Guarda en disco lo que trae, para no repetirle preguntas a Wikipedia. */
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
+const AGENTE = 'ColeccionMangas/1.0 (pruebas; +https://github.com/Aitor1393/ColeccionMangas)';
 const DIR = path.join(__dirname, 'wkcache');
 fs.mkdirSync(DIR, { recursive: true });
 let ultima = 0;
@@ -16,7 +17,10 @@ module.exports = async function puente(p) {
     if (espera) await new Promise(r => setTimeout(r, espera));
     ultima = Date.now();
     try {
-      const r = await fetch(url, { headers: { 'User-Agent': 'ColeccionMangas/1.0 (pruebas; aitor1393@gmail.com)' } });
+      // Wikipedia pide un contacto en el User-Agent: se le da la URL del
+      // repositorio, no un correo. El repo es público y un correo ahí es una
+      // dirección servida en bandeja a cualquiera que lo mire.
+      const r = await fetch(url, { headers: { 'User-Agent': AGENTE } });
       const body = await r.text();
       // No se cachea una búsqueda sin resultados: Wikipedia devuelve 200 con la
       // lista vacía cuando le estás preguntando demasiado, y esa respuesta se

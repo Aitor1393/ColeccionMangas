@@ -233,7 +233,10 @@ def metadatos(pagina):
         'coleccion': coleccion,
         'demografia': demografia_de(campos.get('demografía', '')) or demografia_de(coleccion),
         'formato': campos.get('formato', ''),
-        'autor': campos.get('guion', '') or campos.get('dibujo', ''),
+        # Las novelas no llevan «Guion» ni «Dibujo»: su autor va en «Novela», y
+        # «Historia original» es quien firmó el manga del que salen.
+        'autor': (campos.get('guion', '') or campos.get('dibujo', '')
+                  or campos.get('novela', '') or campos.get('historia original', '')),
         'totalNumeros': int(total.group(1)) if total else 0,
         'estado': estado or '',
     }

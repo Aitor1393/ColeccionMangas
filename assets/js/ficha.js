@@ -237,7 +237,10 @@
       coleccion: coleccion,
       demografia: demografiaDe(campos['demografia'] || '') || demografiaDe(coleccion),
       formato: campos['formato'] || '',
-      autor: campos['guion'] || campos['dibujo'] || '',
+      // Las novelas no llevan «Guion» ni «Dibujo»: su autor va en «Novela», y
+      // «Historia original» es quien firmó el manga del que salen.
+      autor: campos['guion'] || campos['dibujo'] || campos['novela'] ||
+             campos['historia original'] || '',
       totalNumeros: total ? Number(total[1]) : 0,
       estado: estado,
       descargado: U.isoHoy(),

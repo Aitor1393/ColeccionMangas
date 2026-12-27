@@ -263,6 +263,15 @@ cuadra nada y hay que decirlo, no inventarlo.
 se mueve. En una fila usa `.fila__cuerpo`, y las columnas numéricas con `width`
 fijo, no `min-width`.
 
+**Los meses de la rejilla de Próximas llegan sin normalizar.** `vistaMeses`
+pide «hoy + 0, +1, +2», que en diciembre son 11, 12 y **13**. `new Date()` lo
+entiende y pasa al año siguiente, pero las claves de los días hay que sacarlas
+de la fecha ya normalizada: construirlas con el 13 a pelo daba `2027-13-15`, que
+no es de ningún día, y en diciembre de 2026 la rejilla enseñaba un solo tomo
+mientras la lista enseñaba quince. El fallo **solo asoma en noviembre y
+diciembre**, así que la prueba fija el reloj con `page.clock.setFixedTime`.
+Cuidado con cualquier cálculo de meses que no vuelva a leer el `Date`.
+
 **`avisoFuera()` es de Compras y Pendientes.** Dice que las abandonadas quedan
 fuera de la cuenta; en el Ranking sí entran, así que ahí sería mentira.
 

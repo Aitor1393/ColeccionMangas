@@ -867,6 +867,16 @@
     var primero = new Date(anio, mes, 1);
     var diasEnMes = new Date(anio, mes + 1, 0).getDate();
 
+    // El mes llega sin normalizar: vistaMeses pide «hoy + 0, +1, +2», que en
+    // diciembre son 11, 12 y 13. new Date() sí lo entiende y pasa a enero y
+    // febrero del año siguiente, pero las claves hay que sacarlas de la fecha
+    // ya normalizada. Construirlas con el 12 y el 13 a pelo daba «2027-13-15»,
+    // que no es la clave de ningún día, y los dos meses siguientes salían en
+    // blanco: en diciembre de 2026 el calendario enseñaba un solo tomo cuando
+    // la lista enseñaba quince.
+    anio = primero.getFullYear();
+    mes = primero.getMonth();
+
     // getDay() da 0 para domingo; aquí la semana empieza en lunes.
     var hueco = (primero.getDay() + 6) % 7;
 
@@ -874,10 +884,9 @@
     for (var h = 0; h < hueco; h++) celdas += '<div class="dia dia--vacio"></div>';
 
     for (var d = 1; d <= diasEnMes; d++) {
-      var fecha = primero.getFullYear() + '-' + U.pad(mes + 1) + '-' + U.pad(d);
+      var fecha = anio + '-' + U.pad(mes + 1) + '-' + U.pad(d);
       var items = porDia[fecha] || [];
-      var esHoy = hoy.getFullYear() === primero.getFullYear() &&
-        hoy.getMonth() === mes && hoy.getDate() === d;
+      var esHoy = hoy.getFullYear() === anio && hoy.getMonth() === mes && hoy.getDate() === d;
 
       var clase = 'dia' + (items.length ? ' dia--conSalidas' : '') + (esHoy ? ' dia--hoy' : '');
       celdas += '<' + (items.length ? 'button' : 'div') + ' class="' + clase + '"' +

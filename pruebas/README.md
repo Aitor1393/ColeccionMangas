@@ -51,7 +51,7 @@ BASE=http://localhost:8778/ node pruebas/ejecutar.js
 | `precios` | estimados con descuento, precios a mano y el desglose |
 | `coma` | la coma decimal en todos los campos de dinero |
 | `arreglos` | el reparto de un importe entre varios tomos |
-| `calendario` | próximas publicaciones y el gasto oculto |
+| `calendario` | próximas publicaciones (lista y rejilla) y el gasto oculto |
 | `picker` | el buscador de ediciones de ListadoManga |
 | `clave` | la contraseña de publicación, de punta a punta |
 | `frescura` | el aviso de datos de ListadoManga sin actualizar |
@@ -74,6 +74,13 @@ Cuidado también con lo que parece global y no lo es: `D.duelosPendientes()`
 cuenta los de TODA la colección, así que una prueba que monta tres series
 empatadas tiene que contar las parejas *de esas tres*, no las de todo el ranking,
 o caduca a la siguiente nota que ponga el usuario.
+
+**Si algo depende de la fecha, fija el reloj.** `page.clock.setFixedTime(new
+Date('2026-12-05T10:00:00'))` antes del `goto` y la página se cree que es ese
+día. La rejilla de Próximas se rompía solo en noviembre y en diciembre —los
+meses «hoy + 1» y «hoy + 2» se salen del año—, así que una prueba que use el
+día de hoy habría estado diez meses en verde mientras el fallo seguía ahí.
+Recorre varias fechas, no una.
 
 **Lo que viene de fuera, en `fijos/`.** `ficha-listadomanga.html` es una ficha de
 ListadoManga recortada, con trozos de HTML de verdad: un tomo 0, uno con fecha

@@ -96,6 +96,50 @@ const BASE = 'http://localhost:8777/';
     if (filas !== Number(marca)) throw new Error('la marca decía ' + marca + ' y hay ' + filas);
   });
 
+  await paso('los tres meses marcan lo mismo que dice el modelo', async () => {
+    // La rejilla recibe el mes como «hoy + 0, +1, +2», así que en noviembre y
+    // en diciembre los dos siguientes valen 12 y 13. Con esos números se
+    // construían claves como «2027-13-15», que no son de ningún día, y los dos
+    // últimos meses salían en blanco mientras la lista enseñaba quince tomos.
+    // Con el reloj fijado se prueba ese caso siempre, y no dos meses al año.
+    for (const cuando of ['2026-12-05', '2026-11-20', '2026-06-10']) {
+      const p2 = await b.newPage({ viewport: { width: 1280, height: 1000 } });
+      await p2.clock.setFixedTime(new Date(cuando + 'T10:00:00'));
+      await p2.goto(BASE + '#/calendario', { waitUntil: 'networkidle' });
+      await p2.waitForSelector('.conmutador');
+      await p2.locator('.conmutador button', { hasText: 'Calendario' }).click();
+      await p2.waitForSelector('.mes-rejilla');
+
+      const r = await p2.evaluate(() => {
+        const porDia = {};
+        D.proximasPublicaciones().forEach(i => {
+          const f = String(i.salida.fecha).slice(0, 10);
+          porDia[f] = (porDia[f] || 0) + 1;
+        });
+        const hoy = new Date();
+        const meses = [];
+        for (let i = 0; i < 3; i++) {
+          const d = new Date(hoy.getFullYear(), hoy.getMonth() + i, 1);
+          meses.push(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'));
+        }
+        const esperado = meses.map(m => Object.keys(porDia)
+          .filter(f => f.slice(0, 7) === m).reduce((a, f) => a + porDia[f], 0));
+        const pintado = [...document.querySelectorAll('.mes-rejilla')].map(rej =>
+          [...rej.querySelectorAll('.dia--conSalidas .dia__marca')]
+            .reduce((a, s) => a + Number(s.textContent), 0));
+        return { meses, esperado, pintado };
+      });
+      await p2.close();
+
+      console.log('      → el ' + cuando + ': ' +
+        r.meses.map((m, i) => m + ' ' + r.pintado[i] + '/' + r.esperado[i]).join(' · '));
+      if (JSON.stringify(r.pintado) !== JSON.stringify(r.esperado)) {
+        throw new Error('el ' + cuando + ' la rejilla pinta ' + JSON.stringify(r.pintado) +
+          ' y el modelo dice ' + JSON.stringify(r.esperado) + ' (' + r.meses.join(', ') + ')');
+      }
+    }
+  });
+
   await paso('el modo elegido se recuerda', async () => {
     await p.keyboard.press('Escape');
     await p.reload({ waitUntil: 'networkidle' });

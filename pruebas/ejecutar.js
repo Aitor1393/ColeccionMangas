@@ -28,7 +28,9 @@ const ORDEN = ['humo', 'tomocero', 'lectura', 'filtros', 'abandonadas', 'titulos
 
 const filtro = process.argv[2];
 const todas = fs.readdirSync(DIR)
-  .filter(f => f.endsWith('.js') && !['ejecutar.js', 'entorno.js', 'puente-wikipedia.js'].includes(f))
+  // comprobar-worker.js sale a internet de verdad: se lanza a mano, no aquí.
+  .filter(f => f.endsWith('.js') &&
+    !['ejecutar.js', 'entorno.js', 'puente-wikipedia.js', 'comprobar-worker.js'].includes(f))
   .map(f => f.replace('.js', ''));
 todas.sort((a, b) => {
   const ia = ORDEN.indexOf(a), ib = ORDEN.indexOf(b);

@@ -665,7 +665,19 @@
 
         // ¿Se ha publicado algo nuevo desde que empezaste a editar? Se guarda
         // una copia por si acaso; Ajustes ofrece restaurarla.
-        if (selloGuardado && D.publicada.actualizado && selloGuardado !== D.publicada.actualizado) {
+        //
+        // «Nuevo» quiere decir MÁS RECIENTE, no «distinto», y la diferencia no
+        // es teórica: al publicar, el sello pasa a ser el de hoy, pero el JSON
+        // del repositorio tarda cerca de un minuto en servirse y hasta entonces
+        // sigue diciendo la fecha de la vez anterior. Comparando por «distinto»,
+        // cualquiera que publicara en un día distinto al de la última
+        // publicación y volviera dentro de ese minuto —en el móvil basta con
+        // cambiar de aplicación y volver— se encontraba con que la web le decía
+        // que el repositorio se había adelantado a sus cambios y le guardaba una
+        // copia de seguridad que no hacía ninguna falta. Nadie se había
+        // adelantado: era su propia publicación, aún en vuelo. Hacia atrás solo
+        // se va así, así que solo cuenta hacia adelante.
+        if (selloGuardado && D.publicada.actualizado && D.publicada.actualizado > selloGuardado) {
           U.guardarLocal(CLAVE_COPIA, local);
           resultado.conflicto = true;
         }

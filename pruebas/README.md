@@ -36,6 +36,21 @@ puerto y se apunta ahí:
 BASE=http://localhost:8778/ node pruebas/ejecutar.js
 ```
 
+## Comprobar el Worker (a mano, fuera de las 22)
+
+```bash
+node pruebas/comprobar-worker.js
+node pruebas/comprobar-worker.js https://aitor1393.github.io/ColeccionMangas/
+```
+
+Sale a internet de verdad y pregunta al proxy por la misma ficha dos veces, con
+el id numérico de siempre y con el slug de la web nueva, para ver que `FI.traer`
+—el camino que usa la web al enlazar una serie— entiende lo que le devuelve y
+que las dos formas dan la misma ficha. **No está en la batería a propósito:**
+serían peticiones a ListadoManga en cada ejecución, y los scrapers son educados
+a conciencia. Se lanza cuando se vuelve a desplegar el Worker o cuando
+ListadoManga cambia algo.
+
 ## Qué prueba cada una
 
 | | |

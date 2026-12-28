@@ -75,7 +75,52 @@ const BASE = process.env.BASE || 'http://localhost:8777/';
 
   /* ---------- La copia de seguridad se puede ver y restaurar ---------- */
   console.log('Copia de seguridad:');
-  ok(await p.evaluate(() => D.copiaGuardada()) === null, 'de entrada no hay ninguna');
+  ok(await p.evaluate(() => D.copiaGuardada()) === null,
+     'publicar y volver dentro del minuto del despliegue NO deja copia: nadie se ha adelantado');
+
+  /* ---------- Pero si otro dispositivo publica algo, sí ---------- */
+  // Las dos mitades hacen falta. Mientras se comparaba por «distinto» en vez de
+  // por «más reciente», publicar un día que no fuera el de la última publicación
+  // y volver enseguida ya daba por adelantado al repositorio. Esta prueba no
+  // puede depender del día: las dos fechas se fabrican aquí.
+  {
+    const p2 = await b.newPage({ viewport: { width: 1280, height: 1000 } });
+    await p2.route('https://encrypted-tbn0.gstatic.com/**', r => r.abort());
+    await p2.goto(BASE, { waitUntil: 'networkidle' });
+    await p2.waitForSelector('.stat__valor');
+
+    const prueba = async (selloLocal, selloRemoto) => {
+      await p2.unrouteAll({ behavior: 'ignoreErrors' });
+      await p2.route('https://encrypted-tbn0.gstatic.com/**', r => r.abort());
+      await p2.route('**/data/coleccion.json', async (route) => {
+        const r = await route.fetch();
+        const j = await r.json();
+        j.actualizado = selloRemoto;
+        route.fulfill({ contentType: 'application/json', body: JSON.stringify(j) });
+      });
+      await p2.evaluate((sello) => {
+        const c = D.clonar(D.publicada);
+        c.actualizado = sello;
+        c.series[0].notas = 'editado en este dispositivo';   // así hay cambios
+        localStorage.setItem('cm:coleccion', JSON.stringify(c));
+        localStorage.setItem('cm:base', JSON.stringify(sello));
+        localStorage.removeItem('cm:copia');
+      }, selloLocal);
+      await p2.reload({ waitUntil: 'networkidle' });
+      await p2.waitForTimeout(600);
+      return p2.evaluate(() => ({ copia: !!D.copiaGuardada(), cambios: D.numCambios() }));
+    };
+
+    const enVuelo = await prueba('2026-06-02', '2026-06-01');   // lo tuyo, sin desplegar
+    console.log('  tu publicación en vuelo (local 02-06, repo 01-06): copia=' + enVuelo.copia);
+    ok(!enVuelo.copia, 'el repositorio por detrás es tu propio despliegue, no un conflicto');
+
+    const otro = await prueba('2026-06-01', '2026-06-02');      // otro se te adelantó
+    console.log('  otro dispositivo publicó (local 01-06, repo 02-06): copia=' + otro.copia);
+    ok(otro.copia, 'un repositorio por delante sí guarda copia de tus cambios');
+
+    await p2.close();
+  }
   const conCopia = await p.evaluate(() => {
     // Es lo que guarda la web al detectar que el repositorio se ha adelantado.
     const c = D.clonar(D.coleccion);

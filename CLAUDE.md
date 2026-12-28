@@ -133,6 +133,17 @@ móvil basta con cambiar de app y volver— sin copia local la web cae al JSON
 viejo y lo recién publicado desaparece de la pantalla. La copia se retira sola
 al cargar, cuando `D.numCambios()` da 0.
 
+**El conflicto se mide hacia adelante, no «por distinto».** Al publicar, el
+sello `cm:base` pasa a la fecha de lo que acabas de subir, pero el JSON del
+repositorio tarda ese minuto en servirse y hasta entonces sigue diciendo la
+fecha anterior. Comparando por «distinto», publicar cualquier día que no fuera
+el de la publicación anterior y volver dentro de esa ventana te soltaba que el
+repositorio se había adelantado a tus cambios y te guardaba una copia que no
+hacía falta: era tu propia publicación en vuelo. Solo es conflicto si lo
+publicado es **más reciente** que el sello. Y ojo al escribir la prueba: fabrica
+las dos fechas, porque con la de hoy sale verde justo el día en que se publicó
+el JSON de ejemplo y roja al siguiente.
+
 **`D.numCambios()` decide si aparece el aviso de «cambios sin publicar».** Si
 añades algo al JSON que no esté dentro de `series`, tienes que compararlo ahí
 también, o el usuario no podrá publicarlo. Ya pasó con `ajustes` y con `compras`.
@@ -333,6 +344,11 @@ siga sin dependencias. Es a propósito: no lo subas un nivel.
 Antes de dar algo por hecho, pásalas. Y para lo que ya esté publicado, sírvelo
 en otro puerto y `BASE=http://localhost:8778/`: más de una vez el árbol local
 estaba bien y lo publicado no.
+
+Aparte de las 22, `node pruebas/comprobar-worker.js` pregunta al proxy de verdad
+por una ficha con el id numérico y con el slug, y comprueba que `FI.traer` las
+entiende y que las dos dan lo mismo. Fuera de la batería **a propósito**: sale a
+internet. Es lo que hay que lanzar cuando se redespliega el Worker.
 
 Al escribir una nueva, dos reglas que ya han provocado rojos falsos:
 

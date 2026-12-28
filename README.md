@@ -229,6 +229,9 @@ en el borde, así que a ListadoManga le llegan menos peticiones que antes.
 > anterior solo aceptaba el ID numérico y las series que enlaces de ahora en adelante
 > llevan el nombre de la URL nueva. Las que ya tienes siguen yendo igual.
 
+Para saber si quedó bien desplegado: `node pruebas/comprobar-worker.js`, que le pide la
+misma ficha de las dos formas y comprueba que devuelve lo mismo.
+
 Las fichas que traigas así se guardan en tu navegador y se superponen a las publicadas,
 de modo que sus fechas y precios se ven ya. Al publicar, el Action las sube al repositorio
 y quedan también para quien visite la web.
